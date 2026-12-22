@@ -31,7 +31,7 @@ budget_usd: 1
 # its documented training cutoff, or the cost confirmation ceiling.
 settings:
   model: claude-haiku-5-5
-  model_cutoff: 2026-06-30     # documented cutoff of claude-sonnet-5-5; re-check if you change the model
+  model_cutoff: 2026-06-30     # documented training cutoff (Models overview, read 2026-11-07); re-check if you change the model
   # Hub and spoke: run the macro, sector and superinvestor agents (and the control agent) on a
   # cheaper model while cro/cio/execution keep `model`. Trade-offs: about 3x cheaper per day, but
   # the cheaper model is weaker, results then mix two models (the report cannot attribute them to
