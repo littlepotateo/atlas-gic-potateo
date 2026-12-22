@@ -565,7 +565,8 @@ def run_backtest(cfg: BacktestConfig, store: PriceStore, pipeline: Pipeline, bro
                       if fingerprint.get(k) != st.fingerprint.get(k))
         if diff:
             raise ResumeRefused(f"checkpoint was written by a different configuration ({', '.join(diff)}); "
-                                "refusing to resume")
+                                "refusing to resume. Restore the original config to resume, or use a new "
+                                "run_dir for the new configuration (a dry run: delete its dry_run folder)")
     else:
         st = _State(fingerprint=fingerprint, cash=float(initial_cash), positions={},
                     peak_equity=float(initial_cash), prev_equity=float(initial_cash),
