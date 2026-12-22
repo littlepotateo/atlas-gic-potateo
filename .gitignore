@@ -3,3 +3,10 @@ __pycache__/
 .venv/
 *.egg-info/
 .pytest_cache/
+
+# local secrets and run output: never commit keys or run data
+.env
+.env.*
+*.env
+runs/
+private/
