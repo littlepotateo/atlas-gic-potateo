@@ -30,7 +30,7 @@ def test_strings_are_sanitised_and_truncated(tmp_path):
     p = tmp_path / "errors.log"
     log = ErrorLog(p)
     log.event("k", f"key {CANARY} " + "x" * 5000,
-              url=f"https://h.example/a?api_key=CANARY", nested={"a": [f"Bearer {CANARY}", 1]},
+              url="https://h.example/a?api_key=CANARY", nested={"a": [f"Bearer {CANARY}", 1]},
               obj=object(), day="2026-01-05")
     raw = p.read_text()
     assert "CANARY" not in raw
