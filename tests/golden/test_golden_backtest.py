@@ -798,3 +798,20 @@ def test_null_test_parameters_are_recorded_and_printed(golden, tmp_path, keys, m
     assert "- Calibration: seed 7, n_shuffles 200, window 20, train picks up to 2024-01-18" in sec
     assert "seed 8" in sec and "parameters not recorded" in sec
     assert "WARNING: autoresearch used 3 different null-test configurations" in sec
+
+
+def test_cli_dry_run_starts_fresh_over_stale_dry_run_state(golden, tmp_path, monkeypatch, capsys):
+    # a dry run with no spend: an earlier dry-run state (e.g. a different macro setting) must not block a rerun
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("FRED_API_KEY", raising=False)
+    conf = write_config(tmp_path / "run.yaml", tmp_path / "run", golden["repo"])
+    stale = tmp_path / "run" / "dry_run"
+    stale.mkdir(parents=True)
+    (stale / "checkpoint.json").write_text(json.dumps({"fingerprint": {"macro_series": ["DGS10"]}}))
+    stub = GoldenStub()
+    assert cli(["backtest", "--config", conf, "--dry-run"], stub) == 0
+    assert stub.calls == 0
+    out = capsys.readouterr().out
+    assert "starts fresh" in out
+    cp = json.loads((stale / "checkpoint.json").read_text())
+    assert len(cp["equity"]) == GOLDEN_DAYS

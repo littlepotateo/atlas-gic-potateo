@@ -95,6 +95,7 @@ import logging
 import math
 import os
 import re
+import shutil
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -920,6 +921,11 @@ def cmd_backtest(args, llm_client=None) -> int:
         fred_key = os.environ.get(FRED_KEY) or None
         # a dry run keeps ALL its state in <run_dir>/dry_run/: it never touches the real run
         rc = rc.model_copy(update={"run_dir": rc.run_dir / DRY_RUN_DIR, "llm_cache": None})
+        # a dry run has no spend and no value once it ends, so every dry run starts fresh: stale
+        # state from an earlier attempt (say, before a key was set) must not block a rerun
+        if rc.run_dir.is_dir() and rc.run_dir.name == DRY_RUN_DIR:
+            shutil.rmtree(rc.run_dir)
+            print(f"dry run: removed the previous dry-run state in {rc.run_dir} so this check starts fresh")
     run = build_run(rc, fred_key=fred_key, llm_client=llm_client, dry_run=args.dry_run)
     cfg = make_backtest_config(run.periods, run.settings, run.limits, False, args.dry_run)
     control = [sp for sp in run.specs if sp.kind == "control"]
