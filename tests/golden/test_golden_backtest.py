@@ -816,3 +816,20 @@ def test_cli_dry_run_starts_fresh_over_stale_dry_run_state(golden, tmp_path, mon
     assert "starts fresh" in out
     cp = json.loads((stale / "checkpoint.json").read_text())
     assert len(cp["equity"]) == GOLDEN_DAYS
+
+
+def test_dry_run_reports_a_locked_dry_run_folder_plainly(golden, tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("FRED_API_KEY", raising=False)
+    conf = write_config(tmp_path / "run.yaml", tmp_path / "run", golden["repo"])
+    (tmp_path / "run" / "dry_run").mkdir(parents=True)
+
+    def locked(path, *a, **k):
+        raise PermissionError(13, "file in use", str(path))
+
+    import atlas.cli as cli_module
+    monkeypatch.setattr(cli_module.shutil, "rmtree", locked)
+    assert cli(["backtest", "--config", conf, "--dry-run"], GoldenStub()) == 2
+    err = capsys.readouterr().err
+    assert "could not clear the previous dry-run state" in err and "close any program" in err
+    assert "Traceback" not in err

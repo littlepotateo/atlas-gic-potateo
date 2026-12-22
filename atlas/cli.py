@@ -925,7 +925,12 @@ def cmd_backtest(args, llm_client=None) -> int:
         # a dry run has no spend and no value once it ends, so every dry run starts fresh: stale
         # state from an earlier attempt (say, before a key was set) must not block a rerun
         if rc.run_dir.is_dir() and rc.run_dir.name == DRY_RUN_DIR:
-            shutil.rmtree(rc.run_dir)
+            try:
+                shutil.rmtree(rc.run_dir)
+            except OSError as e:  # Windows: a file is open in another program (an editor, a DB viewer)
+                raise UsageError(f"could not clear the previous dry-run state in {rc.run_dir} "
+                                 f"({type(e).__name__}): close any program that has its files open, "
+                                 "then run the dry run again") from None
             print(f"dry run: removed the previous dry-run state in {rc.run_dir} so this check starts fresh")
     run = build_run(rc, fred_key=fred_key, llm_client=llm_client, dry_run=args.dry_run)
     cfg = make_backtest_config(run.periods, run.settings, run.limits, False, args.dry_run)
