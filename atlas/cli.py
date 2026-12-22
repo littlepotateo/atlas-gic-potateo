@@ -478,7 +478,8 @@ def require_keys(rc: RunConfig, *, anthropic: bool, fred: bool) -> str | None:
     if missing:
         raise UsageError(
             f"missing environment variable(s): {', '.join(missing)}. Export them in the shell that "
-            "runs atlas (keys are read from the environment only, never from config files)"
+            "runs atlas, or put them in a .env file (ATLAS_ENV_FILE, ./.env or ~/.config/atlas/.env). "
+            "Keys are never read from config files"
             + (", or use --dry-run, which needs no keys" if ANTHROPIC_KEY in missing else "") + ".")
     return os.environ.get(FRED_KEY) if rc.data.macro.source == "fred" else None
 

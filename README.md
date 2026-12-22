@@ -235,7 +235,7 @@ them, and a missing key stops the command before any work (exit code 2).
 
 ```bash
 cp atlas/config/run.example.yaml my_run.yaml        # edit periods, budget, model, universe
-atlas backtest --config my_run.yaml --dry-run       # plumbing check: zero LLM calls (state in <run_dir>/dry_run/)
+atlas backtest --config my_run.yaml --dry-run       # plumbing check: zero LLM calls (state in <run_dir>/dry_run/, rebuilt each time)
 atlas backtest --config my_run.yaml                 # pass 1: real model, frozen weights
 atlas calibrate --config my_run.yaml                # null test on train picks -> calibration.json
 # pass 2: a NEW run_dir whose config sets `calibration: <pass-1 run_dir>/calibration.json`
