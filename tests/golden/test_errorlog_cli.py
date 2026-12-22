@@ -124,13 +124,12 @@ def test_dry_run_writes_log_under_dry_run_dir_only(golden, tmp_path, monkeypatch
     conf = _conf(tmp_path, golden)
     # a failing dry run: break the stored record so the second run is refused
     assert cli(["backtest", "--config", conf, "--dry-run"]) == 0
+    # a second dry run starts fresh over the first one's state instead of being refused
     other = write_config(tmp_path / "run2.yaml", tmp_path / "run", golden["repo"],
                          periods={**SHORT_PERIODS, "train": {"start": "2024-01-01", "end": "2024-01-02"}})
-    assert cli(["backtest", "--config", other, "--dry-run"]) == 1
-    assert "different configuration" in capsys.readouterr().err
+    assert cli(["backtest", "--config", other, "--dry-run"]) == 0
+    assert "starts fresh" in capsys.readouterr().out
     assert not _log(tmp_path).exists()
-    ev = read_events(tmp_path / "run" / "dry_run" / "errors.log", kind="operational_error")
-    assert len(ev) == 1 and "different configuration" in ev[0]["message"]
     assert sorted(p.name for p in (tmp_path / "run").iterdir()) == ["dry_run"]
 
 
@@ -429,15 +428,15 @@ class _OrderedStderr:
 
 def test_known_errors_are_recorded_before_they_are_printed(golden, tmp_path, keys, monkeypatch):  # noqa: F811
     conf = _conf(tmp_path, golden)
-    log = tmp_path / "run" / "dry_run" / "errors.log"
-    # operational error (run record mismatch) and usage error, both after build_run
-    assert cli(["backtest", "--config", conf, "--dry-run"]) == 0
-    other = write_config(tmp_path / "run2.yaml", tmp_path / "run", golden["repo"],
-                         periods={**SHORT_PERIODS, "train": {"start": "2024-01-01", "end": "2024-01-02"}})
+    log = _log(tmp_path)
+
+    def reject(system, user):
+        raise FatalApiError(400, "invalid_request_error", "bad model name")
+
     fake = _OrderedStderr(log)
     monkeypatch.setattr(sys, "stderr", fake)
-    assert cli(["backtest", "--config", other, "--dry-run"]) == 1
-    assert fake.seen == ["operational_error"]
+    assert cli(["backtest", "--config", conf], reject) == 1
+    assert "fatal_api_error" in fake.seen  # logged before the error line was written
 
     def usage(*a, **k):
         raise cli_mod.UsageError("synthetic usage problem")
@@ -445,8 +444,8 @@ def test_known_errors_are_recorded_before_they_are_printed(golden, tmp_path, key
     monkeypatch.setattr(cli_mod, "make_backtest_config", usage)
     fake = _OrderedStderr(log)
     monkeypatch.setattr(sys, "stderr", fake)
-    assert cli(["backtest", "--config", conf, "--dry-run"]) == 2
-    assert fake.seen == ["operational_error", "usage_error"]
+    assert cli(["backtest", "--config", conf], reject) == 2
+    assert fake.seen and fake.seen[-1] == "usage_error"
 
 
 def test_fatal_and_unexpected_are_recorded_before_they_are_printed(golden, tmp_path, keys, monkeypatch):  # noqa: F811

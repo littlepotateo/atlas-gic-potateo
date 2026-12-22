@@ -68,3 +68,11 @@ def test_run_example_yaml_loads(tmp_path):
 def test_readme_is_crlf_consistent():
     data = README.read_bytes()
     assert data.count(b"\r\n") == data.count(b"\n") == data.count(b"\r")
+
+
+def test_user_facing_error_lines_escape_terminal_control_characters():
+    from atlas.cli import _error_line
+    text = _error_line(ValueError("bad \x1b[31mred\x1b[0m and \u202eflip\u200b"))
+    assert "\x1b" not in text and "\u202e" not in text and "\u200b" not in text
+    assert "\\x1b" in text and "\\u202e" in text
+    assert "\n" not in text

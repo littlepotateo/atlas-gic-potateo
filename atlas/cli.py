@@ -1827,17 +1827,17 @@ def main(argv: list[str] | None = None, *, llm_client=None) -> int:
         return code
     except UsageError as e:
         _record_known("usage_error", e)
-        print(f"error: {e}", file=sys.stderr)
+        print(f"error: {_error_line(e)}", file=sys.stderr)
         return EXIT_USAGE
     except (OperationalError, ResumeRefused, FredFetchError, MissingPriceData) as e:
         kind = ("resume_refused" if isinstance(e, ResumeRefused) else
                 "data_error" if isinstance(e, (FredFetchError, MissingPriceData)) else "operational_error")
         _record_known(kind, e)
-        print(f"error: {e}", file=sys.stderr)
+        print(f"error: {_error_line(e)}", file=sys.stderr)
         return EXIT_FAILED
     except FatalApiError as e:  # never retried; the message is already sanitised
         _record_known("fatal_api_error", e)
-        print(f"error: {e}. Nothing was retried and any checkpoint is intact: fix the cause (model name, "
+        print(f"error: {_error_line(e)}. Nothing was retried and any checkpoint is intact: fix the cause (model name, "
               "API key, settings such as effort) and re-run the same command.", file=sys.stderr)
         return EXIT_FAILED
     except Exception as e:  # noqa: BLE001 - last resort: one line, never a traceback (Ctrl-C/exit pass)
@@ -1845,6 +1845,11 @@ def main(argv: list[str] | None = None, *, llm_client=None) -> int:
         where = f" (details: {ACTIVE_ERRORLOG.path})" if ACTIVE_ERRORLOG is not None and ACTIVE_ERRORLOG.path else ""
         print(f"error: unexpected {type(e).__name__}: {escape_controls(sanitise(str(e)))}{where}", file=sys.stderr)
         return EXIT_FAILED
+
+
+def _error_line(exc: BaseException, limit: int = 1000) -> str:
+    """The text of an error for the terminal: one line, no control or bidi characters."""
+    return escape_controls(sanitise(str(exc), limit))
 
 
 def _record_known(kind: str, exc: BaseException) -> None:
