@@ -222,6 +222,8 @@ labels pre-cutoff periods as not evidence of skill.
 
 * Python 3.11+, then `pip install -e ".[dev]"` (adds the `atlas` command; `python -m atlas` also works).
 * `ANTHROPIC_API_KEY` in the environment for real runs (`--dry-run` needs no key).
+  Keys may also live in a `.env` file: `ATLAS_ENV_FILE` (must exist if set), else `./.env`, then
+  `~/.config/atlas/.env`. Variables already exported win. Keep the file outside git (`.env` is git-ignored).
 * `FRED_API_KEY` in the environment when the run config uses `data.macro.source: fred`.
 * Optional: a running IB Gateway / TWS and `pip install -e ".[ibkr]"` for `data.prices.source: ibkr`
   (the default price source is yfinance; `csv` reads local files).
