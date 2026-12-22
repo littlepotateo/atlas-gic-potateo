@@ -1207,8 +1207,9 @@ def _make_replay(run: Run) -> Replay:
         raise OperationalError(f"no stored run in {rc.run_dir}: run `atlas backtest --config ...` first")
     ar_failures = FailureLog(rc.path(AR_FAILURES), error_log=run.errors)
     # replays route each agent to its own model (same clients, same shared budget as run.llm)
+    # the same reply-token limit as the backtest the replays are compared against
     pipe = Pipeline(run.specs, run.prompts, run.llm, ar_failures, run.universe, run.settings.min_valid_agents,
-                    llms=run.llms, models=run.models)
+                    max_tokens=run.settings.max_output_tokens, llms=run.llms, models=run.models)
     return Replay(run, pipe, run.trading_days(), read_day_history(rc.path(HISTORY_NAME), ckpt),
                   predlog_results(rc.path(PREDLOG)))
 
