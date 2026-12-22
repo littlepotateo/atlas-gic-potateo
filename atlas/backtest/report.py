@@ -247,10 +247,13 @@ def _err_text(v, limit: int = 300) -> str:
         return "<unprintable>"
 
 
-def _errors_section(errors: list[dict] | None) -> list[str]:
+def _errors_section(errors: list[dict] | None, unreadable: int = 0) -> list[str]:
     head = ["## Errors\n"]
     if errors is None:
         return head + ["not provided\n"]
+    if not errors and unreadable:
+        return head + [f"no readable events: {unreadable} line(s) in `errors.log` could not be parsed "
+                       "(the file is damaged or was edited).\n"]
     if not errors:
         return head + ["no errors logged\n"]
     recs = [e if isinstance(e, dict) else {} for e in errors]
@@ -471,7 +474,7 @@ def build_report(result: BacktestResult, scores: ScoreStore, null: NullDistribut
                  null_meta: dict | None = None, null_source: str | None = None,
                  autoresearch_null_meta: list[dict | None] | None = None,
                  contamination: "ContaminationScore | dict | None" = None,
-                 errors: list[dict] | None = None,
+                 errors: list[dict] | None = None, errors_unreadable: int = 0,
                  agent_models: dict[str, str] | None = None,
                  spent_by_model: dict[str, float] | None = None) -> Path:
     """`ablation_by_period` (optional, period name -> ablation dict or None, plus "all") renders
@@ -702,7 +705,7 @@ def build_report(result: BacktestResult, scores: ScoreStore, null: NullDistribut
            "Dropped picks:\n", (_table(dropped_picks) if dropped_picks is not None else "not provided\n")]
 
     # ---- errors
-    md += _errors_section(errors)
+    md += _errors_section(errors, errors_unreadable)
 
     # ---- cost
     n_days = len(result.day_results) or len(eq)

@@ -52,3 +52,11 @@ def test_verdict_section_unchanged_with_and_without_errors(tmp_path):
     c = verdict(build(tmp_path / "c", errors=[]).read_text())
     assert a == b == c
 
+
+
+def test_errors_section_says_unreadable_lines_when_no_event_parses():
+    from atlas.backtest.report import _errors_section
+    out = "".join(_errors_section([], unreadable=2))
+    assert "no errors logged" not in out
+    assert "2 line(s)" in out and "could not be parsed" in out
+    assert "no errors logged" in "".join(_errors_section([], unreadable=0))
