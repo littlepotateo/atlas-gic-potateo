@@ -739,7 +739,8 @@ def test_unknown_key_that_looks_like_a_secret_is_not_echoed(golden, tmp_path, ca
     assert cli(["backtest", "--config", conf, "--dry-run"]) == 2
     text = "".join(capsys.readouterr())
     assert "unknown key" in text and canary not in text and "CANARYCANARY" not in text
-    assert "settings.sk-ant-api03…" in text
+    # a key-shaped name is redacted on the terminal, not even its first characters are printed
+    assert "<redacted>" in text and "sk-ant" not in text
 
 
 def test_truncated_final_autoresearch_log_line_is_tolerated_but_earlier_corruption_is_not(golden, tmp_path, capsys):
